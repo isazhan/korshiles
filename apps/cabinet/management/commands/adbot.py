@@ -72,7 +72,7 @@ async def gemini(message_text, photo=None):
                     "content": contents,
                 }
             ],
-            model="openai/gpt-oss-20b",
+            model="openai/gpt-oss-120b",
         )
         ad_data = chat_completion.choices[0].message.content
 
