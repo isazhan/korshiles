@@ -62,7 +62,7 @@ class Command(BaseCommand):
             col = db()['ads']
             ad = col.find_one({'publish': False, "skip": {"$exists": False}})
             if ad:
-                result = check_ad_ai(ad['photos'], ad['info'])
+                result = check_ad_ai(ad.get("photos") or [], ad['info'])
                 if result == 'yes':
                     col.update_one({'_id': ad['_id']}, {'$set': {'publish': True}})
                 if result == 'skip':
