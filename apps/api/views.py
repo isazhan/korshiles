@@ -6,7 +6,7 @@ import telebot
 import json
 from datetime import datetime, timedelta
 import os
-from PIL import Image
+from PIL import Image, ImageOps
 import shutil
 
 def index(request):
@@ -260,14 +260,16 @@ def create_ad(request):
     img_number = 1
     for i in images:
         try:
-            img = Image.open(i.file).convert('RGB')
-            os.makedirs(f'static/ads/{ad}', exist_ok=True)
-            photo_path = f'static/ads/{ad}/{str(img_number) + ".webp"}'
-            img.save(photo_path, format='WEBP', quality=30)
-            photos.append(photo_path)
+            with Image.open(i.file) as img:
+                img = ImageOps.exif_transpose(img).convert('RGB')
+
+                os.makedirs(f'static/ads/{ad}', exist_ok=True)
+                photo_path = f'static/ads/{ad}/{img_number}.webp'
+                img.save(photo_path, format='WEBP', quality=30)
+                photos.append(photo_path)
+                img_number += 1
         except:
             pass
-        img_number += 1
     if len(photos) > 0:
         data['photos'] = photos
     data.pop('images', None)

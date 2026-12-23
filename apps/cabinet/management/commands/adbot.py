@@ -5,6 +5,10 @@ from google import genai
 from db import get_db_handle as db
 from datetime import datetime
 from groq import Groq
+from io import BytesIO
+from pathlib import Path
+from PIL import Image, ImageOps
+import asyncio
 
 
 data = json.load(open('adbot.json'))
@@ -126,24 +130,50 @@ async def create_ad(data, message_text, photo):
     #print(data)
     x = col.insert_one(data)
 
+
+def _bytes_to_webp(raw_bytes: bytes, out_path: Path, quality: int = 30, max_side: int = 1600) -> str:
+    with Image.open(BytesIO(raw_bytes)) as img:
+        # Учитываем EXIF-поворот с телефонов, чтобы фото не легло набок
+        img = ImageOps.exif_transpose(img)
+
+        # Опционально: ограничиваем размер для ускорения и экономии места
+        if max(img.size) > max_side:
+            img.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
+
+        # Для WebP с прозрачностью нужен RGBA, иначе RGB
+        if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
+            img = img.convert("RGBA")
+        else:
+            img = img.convert("RGB")
+
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        img.save(out_path, format="WEBP", quality=quality, method=6)
+
+    return str(out_path).replace("\\", "/")
+
+
 async def photo_download(photo, ad):
-    photos = []
     if not photo:
         return None
-    
-    if not isinstance(photo, list):
-        if photo.photo:
-            photo_path = await client.download_media(photo, file=f'static/ads/{ad}/')
-            if photo_path:
-                photos.append(photo_path)
-    else:
-        for message in photo:
-            if message.photo:
-                photo_path = await client.download_media(message, file=f'static/ads/{ad}/')
-                if photo_path:
-                    photos.append(photo_path)
 
-    return photos
+    messages = photo if isinstance(photo, list) else [photo]
+    target_dir = Path(f"static/ads/{ad}")
+    photos = []
+
+    for idx, message in enumerate(messages, start=1):
+        if not getattr(message, "photo", None):
+            continue
+
+        # Скачиваем в память, чтобы не оставлять временные .jpg на диске
+        raw_bytes = await client.download_media(message, file=bytes)
+        if not raw_bytes:
+            continue
+
+        out_file = target_dir / f"{message.id}_{idx}.webp"
+        saved_path = await asyncio.to_thread(_bytes_to_webp, raw_bytes, out_file)
+        photos.append(saved_path)
+
+    return photos or None
 
 
 async def main():

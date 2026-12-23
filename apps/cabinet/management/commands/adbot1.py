@@ -17,34 +17,43 @@ def check_ad_ai(
     model: str = "qwen/qwen3.8-27b",
     ) -> str:
 
-    content: list[dict] = [{"type": "text", "text": prompt}]
-    
-    if image_urls:
-        for url in image_urls:
-            content.append({"type": "image_url", "image_url": {"url": 'https://korshiles.kz/'+url}})
+    batches = [image_urls[i:i + 3] for i in range(0, len(image_urls), 3)] or [[]]
 
-    response = client.chat.completions.create(
-        model=model,
-        temperature=0,
-        max_tokens=8,
-        messages=[
-            {
-                "role": "system",
-                "content": (
-                    "Ты модератор объявлений на подселение. Тебе передаем текст объявления и несколько фотографий если есть. "
-                    "Твоя задача - определить, нет ли в объявлении нарушений правил публикации. "
-                    "Отвечай строго одним из двух вариантов: yes или skip. "
-                    "Если есть нарушения, ответь skip. Если нарушений нет, ответь yes. "
-                    "Если сомневаешься, выбирай skip. "
-                    "Никаких пояснений, знаков препинания и лишних слов."
-                ),
-            },
-            {"role": "user", "content": content},
-        ],
-    )
+    for i, batch in enumerate(batches):
+        content: list[dict] = [{"type": "text", "text": prompt}]
 
-    raw = (response.choices[0].message.content or "").strip().lower()
-    return raw if raw in {"yes", "skip"} else "skip"
+        for url in batch:
+            content.append({"type": "image_url", "image_url": {"url": 'https://korshiles.kz/' + url}})
+
+        response = client.chat.completions.create(
+            model=model,
+            temperature=0,
+            max_tokens=8,
+            messages=[
+                {
+                    "role": "system",
+                    "content": (
+                        "Ты модератор объявлений на подселение. Тебе передаем текст объявления и несколько фотографий если есть. "
+                        "Твоя задача - определить, нет ли в объявлении нарушений правил публикации. "
+                        "Отвечай строго одним из двух вариантов: yes или skip. "
+                        "Если есть нарушения, ответь skip. Если нарушений нет, ответь yes. "
+                        "Если сомневаешься, выбирай skip. "
+                        "Никаких пояснений, знаков препинания и лишних слов."
+                    ),
+                },
+                {"role": "user", "content": content},
+            ],
+        )
+
+        raw = (response.choices[0].message.content or "").strip().lower()
+        result = raw if raw in {"yes", "skip"} else "skip"
+        if result != "yes":
+            return "skip"
+
+        if i < len(batches) - 1:
+            time.sleep(120)
+
+    return "yes"
 
 
 class Command(BaseCommand):
@@ -53,7 +62,6 @@ class Command(BaseCommand):
             col = db()['ads']
             ad = col.find_one({'publish': False, "skip": {"$exists": False}})
             if ad:
-                #print(ad)
                 result = check_ad_ai(ad['photos'], ad['info'])
                 if result == 'yes':
                     col.update_one({'_id': ad['_id']}, {'$set': {'publish': True}})
