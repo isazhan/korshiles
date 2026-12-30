@@ -12,6 +12,8 @@ https://docs.djangoproject.com/en/4.2/ref/settings/
 
 from pathlib import Path
 
+from django.core.management.utils import get_random_secret_key
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -20,12 +22,19 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-n=uxz%k%^j+s70mr#fuu!8e1lw1z(t11ounae*nq23cbk!h!f3'
+# Ключ создаётся при первом запуске и хранится вне git
+SECRET_KEY_FILE = BASE_DIR / 'secret_key.txt'
+if not SECRET_KEY_FILE.exists():
+    SECRET_KEY_FILE.write_text(get_random_secret_key())
+SECRET_KEY = SECRET_KEY_FILE.read_text().strip()
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = ['korshiles.kz', 'www.korshiles.kz', 'localhost', '127.0.0.1', '10.0.2.2']
+CSRF_TRUSTED_ORIGINS = ['https://korshiles.kz', 'https://www.korshiles.kz']
+SESSION_COOKIE_SECURE = True
+CSRF_COOKIE_SECURE = True
 
 
 # Application definition
@@ -37,39 +46,29 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'apps.users',
     'apps.main',
     'apps.cabinet',
     'apps.api',
     'django.contrib.sitemaps',
-    'rest_framework',
-    'rest_framework_simplejwt',
     'corsheaders',
 ]
 
-REST_FRAMEWORK = {
-    'DEFAULT_AUTHENTICATION_CLASSES': (
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
-    ),
-}
+# Анонимный вход в приложении: сервер проверяет токены этого проекта Firebase
+FIREBASE_PROJECT_ID = 'korshiles-17d52'
 
-from datetime import timedelta
-SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=15),
-    'REFRESH_TOKEN_LIFETIME': timedelta(days=30),
-    'ROTATE_REFRESH_TOKENS': True,
-    'BLACKLIST_AFTER_ROTATION': True,
-}
+# Принимать запросы приложения до версии 1.0.17, которое не присылает токен.
+# Поставить False, когда большинство пользователей обновится.
+ALLOW_LEGACY_APP = True
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-    'corsheaders.middleware.CorsMiddleware',
 ]
 
 CORS_ALLOW_ALL_ORIGINS = True
@@ -98,8 +97,13 @@ WSGI_APPLICATION = 'korshiles.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
 
-import json
-DATABASES = json.load(open(BASE_DIR / 'dbconfig.json'))
+# В SQLite только пользователи админки, объявления лежат в Mongo (db.py)
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
+    }
+}
 
 
 # Password validation
@@ -124,7 +128,7 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/4.2/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+LANGUAGE_CODE = 'ru'
 
 TIME_ZONE = 'UTC'
 
@@ -147,7 +151,4 @@ STATICFILES_DIRS = [
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-AUTH_USER_MODEL = 'users.CustomUser'
-
-LOGIN_URL = '/my/login'
-LOGOUT_URL = '/'
+LOGIN_URL = 'admin:login'

@@ -1,8 +1,9 @@
 from django.shortcuts import render, redirect
-from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
 from django.template import loader
 from django.http import HttpResponse
 from db import get_db_handle as db
+from .ads import MongoList, public_filter
 
 
 def index(request):
@@ -19,50 +20,26 @@ def index(request):
 
 
 def search(request):
-    print('Request')
-    print(request.GET)
-    data = request.GET.dict()
-    print(data)
-    filter_dict = {}
-    for key, value in data.items():
-        if key.endswith('_min') or key.endswith('_max'):
-            field, range_type = key.rsplit('_', 1)
-            if field not in filter_dict:
-                filter_dict[field] = {}
-            if not value == '':
-                if range_type == 'min':
-                    filter_dict[field]['$gte'] = int(value)
-                elif range_type == 'max':
-                    filter_dict[field]['$lte'] = int(value)
-        elif key=='city' or key=='district' or key=='type':
-            if not value == '':
-                filter_dict[key+'.id'] = value
-        else:
-            if not value == '':
-                filter_dict[key] = value
-    print('Filter')
-    print(filter_dict)
-    col = db()['ads']
-    doc = col.find(filter_dict).sort('create_time', -1)
-    context = {'doc': doc}
-    template = loader.get_template('main/result.html')
-    return HttpResponse(template.render(context, request))
+    doc = MongoList(db()['ads'], public_filter(request.GET))
+    params = request.GET.copy()
+    params.pop('page', None)
+    context = {
+        'doc': Paginator(doc, 20).get_page(request.GET.get('page')),
+        'params': params.urlencode(),
+    }
+    return render(request, 'main/result.html', context)
 
 
 def ad(request, ad):
     col = db()['ads']
     doc = col.find_one({'ad': ad})
-    if doc:
-        if doc['publish'] == False and request.user.is_staff == False:
-            return redirect(index)
-        else:
-            col.update_one({'ad': ad}, {'$set': {'views': doc['views']+1}})
-            context = {'doc': doc}
-            template = loader.get_template('main/ad.html')
-            return HttpResponse(template.render(context, request))
-    else:
-        template = loader.get_template('main/410.html')
-        return HttpResponse(template.render({}, request), status=410)
+    if not doc:
+        return render(request, 'main/410.html', status=410)
+    if doc['publish']:
+        col.update_one({'ad': ad}, {'$inc': {'views': 1}})
+    elif not request.user.is_staff:
+        return redirect(index)
+    return render(request, 'main/ad.html', {'doc': doc})
 
 
 def robots_txt(request):

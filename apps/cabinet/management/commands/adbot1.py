@@ -89,7 +89,11 @@ class Command(BaseCommand):
                     logger.exception('Ошибка проверки объявления %s', ad.get('ad'))
                 else:
                     if result == 'yes':
-                        col.update_one({'_id': ad['_id']}, {'$set': {'publish': True}})
+                        # Пока шла проверка, модератор мог отклонить объявление
+                        col.update_one(
+                            {'_id': ad['_id'], 'skip': {'$exists': False}},
+                            {'$set': {'publish': True}},
+                        )
                     else:
                         col.update_one({'_id': ad['_id']}, {'$set': {'skip': True}})
             time.sleep(300)  # Wait for 5 minutes before checking again

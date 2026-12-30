@@ -2,12 +2,9 @@ from django.core.management.base import BaseCommand
 from telethon import TelegramClient, events
 import json
 from google import genai
-from db import get_db_handle as db
-from datetime import datetime
+from apps.main.ads import insert_ad, resolve_place
 from groq import Groq
 from io import BytesIO
-from pathlib import Path
-from PIL import Image, ImageOps
 import asyncio
 
 
@@ -94,86 +91,28 @@ async def gemini(message_text, photo=None):
 
 
 async def create_ad(data, message_text, photo):
-    #print("создание объявления")
-    col = db()['ads']
-    doc = col.find({}, {'_id': 0, 'ad': 1}).sort('_id', -1).limit(1)
-    try:
-        ad = doc[0]['ad'] + 1
-    except:
-        ad = 100000000
-    data['ad'] = ad
-    data['author'] = data['contact']
-    data['create_time'] = datetime.now()
-    data['publish'] = False
-    data['views'] = 0
-    data['info'] = str(message_text)
-    data['city'] = '1'
-    z = json.load(open('static/base/cities.json', encoding='utf-8'))
-    for i in z['cities']:
-        if i['id'] == data['city']:
-            data['city'] = {'id': data['city'], 'kk': i['kk'], 'ru': i['ru']}
-            for k in i['districts']:
-                if k['id'] == data['district']:
-                    data['district'] = {'id': data['district'], 'kk': k['kk'], 'ru': k['ru']}
-                    break
-            break
-    
-    for i in z['ad_types']:
-        if i['id'] == data['type']:
-            data['type'] = {'id': data['type'], 'kk': i['kk'], 'ru': i['ru']}
-            break
+    # Бот слушает только каналы по Алматы, поэтому город всегда "1"
+    place = resolve_place(data['type'], '1', data.get('district'))
+    if not place:
+        raise ValueError(f"Неизвестный тип объявления: {data['type']}")
 
+    # Скачиваем в память, чтобы не оставлять временные .jpg на диске
+    files = []
+    for message in photo if isinstance(photo, list) else [photo]:
+        if getattr(message, "photo", None):
+            raw_bytes = await client.download_media(message, file=bytes)
+            if raw_bytes:
+                files.append(BytesIO(raw_bytes))
 
-    y = await photo_download(photo, ad)
-    if y is not None:
-        data['photos'] = y
-    #print(data)
-    x = col.insert_one(data)
-
-
-def _bytes_to_webp(raw_bytes: bytes, out_path: Path, quality: int = 30, max_side: int = 1600) -> str:
-    with Image.open(BytesIO(raw_bytes)) as img:
-        # Учитываем EXIF-поворот с телефонов, чтобы фото не легло набок
-        img = ImageOps.exif_transpose(img)
-
-        # Опционально: ограничиваем размер для ускорения и экономии места
-        if max(img.size) > max_side:
-            img.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
-
-        # Для WebP с прозрачностью нужен RGBA, иначе RGB
-        if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
-            img = img.convert("RGBA")
-        else:
-            img = img.convert("RGB")
-
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        img.save(out_path, format="WEBP", quality=quality, method=6)
-
-    return str(out_path).replace("\\", "/")
-
-
-async def photo_download(photo, ad):
-    if not photo:
-        return None
-
-    messages = photo if isinstance(photo, list) else [photo]
-    target_dir = Path(f"static/ads/{ad}")
-    photos = []
-
-    for idx, message in enumerate(messages, start=1):
-        if not getattr(message, "photo", None):
-            continue
-
-        # Скачиваем в память, чтобы не оставлять временные .jpg на диске
-        raw_bytes = await client.download_media(message, file=bytes)
-        if not raw_bytes:
-            continue
-
-        out_file = target_dir / f"{message.id}_{idx}.webp"
-        saved_path = await asyncio.to_thread(_bytes_to_webp, raw_bytes, out_file)
-        photos.append(saved_path)
-
-    return photos or None
+    await asyncio.to_thread(
+        insert_ad,
+        author=data['contact'],
+        place=place,
+        address=data.get('address', ''),
+        info=str(message_text),
+        contact=data['contact'],
+        files=files,
+    )
 
 
 async def main():

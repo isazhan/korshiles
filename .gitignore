@@ -6,5 +6,8 @@ dbconfig.json
 image.png
 telebot.json
 /static/ads
+/static/admin
 adbot.json
 *.session
+db.sqlite3
+secret_key.txt

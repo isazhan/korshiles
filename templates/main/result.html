@@ -16,7 +16,17 @@
 
                 {% for x in doc %}
                     {% include '../include/ad_card_hor.html' %}
+                {% empty %}
+                    <p>По вашему запросу объявлений нет.</p>
                 {% endfor %}
+
+                {% if doc.paginator.num_pages > 1 %}
+                <nav class="d-flex justify-content-between align-items-center">
+                    {% if doc.has_previous %}<a href="?{{ params }}&page={{ doc.previous_page_number }}">Назад</a>{% else %}<span></span>{% endif %}
+                    <span>Страница {{ doc.number }} из {{ doc.paginator.num_pages }}</span>
+                    {% if doc.has_next %}<a href="?{{ params }}&page={{ doc.next_page_number }}">Дальше</a>{% else %}<span></span>{% endif %}
+                </nav>
+                {% endif %}
             </div>
            
 
