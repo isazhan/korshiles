@@ -1,80 +1,58 @@
-{% extends '../base/base-index.html' %}
-
-{% block tittle %}
-<title>{{ doc.type.ru }} - {{ doc.info|truncatechars_html:30 }}</title>
-{% endblock tittle %}
-
-{% block description %}
-<meta name="description" content="{{doc.info|truncatechars:200}}">
-{% endblock description %}
+{% extends 'base/base-index.html' %}
 
 {% block content %}
+<main class="wrap">
+    {% include 'include/crumbs.html' with link_last=True %}
 
-<main id="main" class="main" style="margin-left: 0px;">
+    <div class="ad{% if not item.photos %} nophoto{% endif %}">
+        {% if item.photos %}
+        <div class="gallery">
+            <div class="track" tabindex="0">
+                {% for photo in item.photos %}<img src="/{{ photo }}" alt="{{ item.place }}: {{ t.photo }} {{ forloop.counter }}"{% if not forloop.first %} loading="lazy"{% endif %}>{% endfor %}
+            </div>
+            {% if item.photos|length > 1 %}
+            <div class="thumbs">
+                {% for photo in item.photos %}<button type="button"{% if forloop.first %} class="on"{% endif %} aria-label="{{ t.photo }} {{ forloop.counter }}"><img src="/{{ photo }}" alt=""></button>{% endfor %}
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
 
-    <div class="pagetitle">
-        <h1>{{doc.type.ru}}, г. {{doc.city.ru}}{% if not doc.district.ru == None %}, {{doc.district.ru}} район{% endif %}</h1>
+        <div class="info">
+            <span class="kind">{{ item.type }}</span>
+            <h1>{{ item.place }}</h1>
+            <dl class="facts">
+                {% if doc.address %}<div><dt>{{ t.address }}</dt><dd>{{ doc.address }}</dd></div>{% endif %}
+                <div><dt>{{ t.published }}</dt><dd><time datetime="{{ item.create_time|date:'Y-m-d' }}">{{ item.create_time|date:"d.m.Y" }}</time></dd></div>
+                <div><dt>{{ t.views }}</dt><dd>{{ doc.views }}</dd></div>
+            </dl>
+            {% if contact %}
+            <div class="contact">
+                {{ t.contacts }}
+                <b>{{ phone }}</b>
+                <div>
+                    <a class="btn" href="tel:+{{ contact }}">{{ t.call }}</a>
+                    <a class="whatsapp" href="https://wa.me/{{ contact }}" target="_blank" rel="nofollow noopener">WhatsApp</a>
+                </div>
+                <p>{{ t.safety }}</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <section class="desc">
+            <h2>{{ t.description }}</h2>
+            {{ doc.info|linebreaks }}
+        </section>
     </div>
 
-    <section class="section profile">
-      <div class="row">
-        <div class="col-xl-3">
-
-            <div class="card">
-                <div class="d-flex flex-column align-items-center">
-
-                    {% include '../include/slider.html' %}
-              
-                </div>
-            </div>
-
+    {% if similar %}
+    <section class="sec">
+        <div class="head">
+            <h2>{{ t.similar }}</h2>
+            <a href="{{ similar_url }}">{{ t.see_all }}</a>
         </div>
-
-
-        <div class="col-xl-5">
-
-          <div class="card">
-            <div class="card-body pt-3 profile-overview">
-
-                <div class="row">
-                    <div class="col-lg-3 col-md-4 label">Город</div>
-                    <div class="col-lg-9 col-md-8">{{ doc.city.ru }}</div>
-                </div>
-
-                <div class="row">
-                    <div class="col-lg-3 col-md-4 label">Район</div>
-                    <div class="col-lg-9 col-md-8">{{ doc.district.ru }}</div>
-                </div>
-
-                <div class="row">
-                    <div class="col-lg-3 col-md-4 label">Адрес</div>
-                    <div class="col-lg-9 col-md-8">{{ doc.address }}</div>
-                </div>
-
-                <div class="row">
-                    <div class="col-lg-3 col-md-4 label">Контакты</div>
-                    <div class="col-lg-9 col-md-8">{{ doc.contact|slice:":1" }} {{ doc.contact|slice:"1:4" }} {{ doc.contact|slice:"4:7" }} {{ doc.contact|slice:"7:9" }} {{ doc.contact|slice:"9:11" }}</div>
-                </div>
-
-                <h5 class="card-title">Описание</h5>
-                <p>{{ doc.info|linebreaks }}</p>
-
-                <div class="row mt-5 mb-0">
-                    <div class="card-footer d-flex justify-content-between align-items-center">
-                        <div>
-                            
-                        </div>
-                        <span>{{ doc.create_time|date:"d.m.Y" }}</span>
-                    </div>
-                </div>
-
-            </div>
-
-          </div>
-
-        </div>
-      </div>
+        <div class="cards">{% for x in similar %}{% include 'include/ad_card_ver.html' %}{% endfor %}</div>
     </section>
-
+    {% endif %}
 </main>
 {% endblock content %}

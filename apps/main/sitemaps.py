@@ -1,33 +1,43 @@
 from django.contrib.sitemaps import Sitemap
-from django.urls import reverse
 from db import get_db_handle as db
+from .ads import MIN_ADS_FOR_INDEX, load_catalog
+
+
+def both(path):
+    """Адрес страницы на казахском и на русском."""
+    return [path, '/ru' + path]
+
 
 class StaticViewSitemap(Sitemap):
-    priority = 0.5
+    priority = 0.8
     changefreq = 'daily'
 
     def items(self):
-        return ['index', 'policy', 'terms', ]
+        paths = both('/') + both('/policy') + both('/terms')
+        count = db()['ads'].count_documents
+        for city in load_catalog()['cities']:
+            query = {'publish': True, 'type.id': 'ad_look', 'city.id': city['id']}
+            if count(query):
+                paths += both(f"/{city['slug']}")
+            for district in city['districts']:
+                if count({**query, 'district.id': district['id']}) >= MIN_ADS_FOR_INDEX:
+                    paths += both(f"/{city['slug']}/{district['slug']}")
+        return paths
 
     def location(self, item):
-        return reverse(item)
+        return item
+
 
 class DynamicViewSitemap(Sitemap):
-    priority = 1
+    priority = 0.6
     changefreq = 'daily'
 
     def items(self):
-        col = db()['ads']
-        doc = col.find({'publish': True}, {'_id': 0, 'ad': 1})
-        ads = []
-        for i in doc:
-            ads.append(i['ad'])
-
-        return [
-            {'name': 'ad', 'ad': i} for i in ads
-        ]
+        docs = db()['ads'].find({'publish': True}, {'_id': 0, 'ad': 1, 'create_time': 1}).sort('create_time', -1)
+        return [(path, doc['create_time']) for doc in docs for path in both(f"/ad/{doc['ad']}")]
 
     def location(self, item):
+        return item[0]
 
-        if item['name'] == 'ad':
-            return reverse('ad', kwargs={'ad': item['ad']})
+    def lastmod(self, item):
+        return item[1]

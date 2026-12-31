@@ -1,10 +1,20 @@
-<footer id="footer" class="footer">
-    <div class="copyright">
-      &copy; <strong><span>Korshiles.kz</span></strong>
+<section class="app" id="app">
+    <div class="wrap">
+        <div>
+            <h2>{{ t.app_title }}</h2>
+            <p>{{ t.app_text }}</p>
+        </div>
+        <div class="stores">
+            <a class="store" href="https://play.google.com/store/apps/details?id=com.korshiles_app" target="_blank" rel="noopener">Google Play</a>
+            <a class="store" href="https://apps.apple.com/app/id6746857256" target="_blank" rel="noopener">App Store</a>
+        </div>
     </div>
-    <div class="credits">
-      Если у вас есть вопросы или предложения:
-      <br>
-      <a aria-label="Chat on WhatsApp" href="https://wa.me/77474232744"><img alt="Chat on WhatsApp" width="150" src="/static/img/WhatsAppButtonGreenSmall.png"/></a>
+</section>
+<footer class="foot">
+    <div class="wrap">
+        <span>&copy; Korshiles.kz</span>
+        <a href="{{ p }}/policy">{{ t.policy }}</a>
+        <a href="{{ p }}/terms">{{ t.terms }}</a>
+        <a href="https://wa.me/77474232744" target="_blank" rel="noopener">{{ t.write_whatsapp }}</a>
     </div>
 </footer>

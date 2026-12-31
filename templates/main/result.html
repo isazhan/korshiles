@@ -1,43 +1,56 @@
-{% extends '../base/base-index.html' %}
+{% extends 'base/base-index.html' %}
 
 {% block content %}
+<main>
+    <div class="wrap">
+        {% if crumbs %}{% include 'include/crumbs.html' %}{% endif %}
+        <h1 class="big">{{ h1 }}</h1>
+        {% if counts %}<p class="sub">{{ counts }}</p>{% endif %}
 
-<main id="main" class="main" style="margin-left: 0px;">
-    <section class="section">
+        <nav class="seg tabs">
+            <a href="{% firstof place_url '?type=ad_look' %}"{% if kind == 'ad_look' %} class="on" aria-current="true"{% endif %}>{{ t.ad_look }}</a>
+            <a href="{{ place_url }}?type=ad_go"{% if kind == 'ad_go' %} class="on" aria-current="true"{% endif %}>{{ t.ad_go }}</a>
+        </nav>
 
-        {% include '../include/search.html' %}
+        <nav class="chips">
+            {% if city %}
+            <a href="{{ city.url }}{% if kind == 'ad_go' %}?type=ad_go{% endif %}"{% if not district_id %} class="on"{% endif %}>{{ t.all }}</a>
+            {% for d in city.districts %}<a href="{{ d.url }}{% if kind == 'ad_go' %}?type=ad_go{% endif %}"{% if d.id == district_id %} class="on"{% endif %}>{{ d.name }}</a>{% endfor %}
+            {% else %}
+            {% for c in catalog %}<a href="{{ c.url }}{% if kind == 'ad_go' %}?type=ad_go{% endif %}">{{ c.name }}</a>{% endfor %}
+            {% endif %}
+        </nav>
 
-        <div class="row">
-            <!-- Result -->
-            <div class="col-xl-8">
-                <div class="pagetitle">
-                    <h1>Результаты поиска</h1>
-                </div>
+        {% if cards %}
+        <div class="cards">{% for x in cards %}{% include 'include/ad_card_ver.html' %}{% endfor %}</div>
+        {% else %}
+        <p class="empty">{{ t.empty }}</p>
+        {% endif %}
 
-                {% for x in doc %}
-                    {% include '../include/ad_card_hor.html' %}
-                {% empty %}
-                    <p>По вашему запросу объявлений нет.</p>
-                {% endfor %}
+        {% if ads.paginator.num_pages > 1 %}
+        <nav class="pager" aria-label="{{ t.pages }}">
+            {% if ads.has_previous %}<a href="{{ page_url }}{{ ads.previous_page_number }}" rel="prev">{{ t.prev }}</a>{% endif %}
+            <span>{{ ads.number }} / {{ ads.paginator.num_pages }}</span>
+            {% if ads.has_next %}<a href="{{ page_url }}{{ ads.next_page_number }}" rel="next">{{ t.next }}</a>{% endif %}
+        </nav>
+        {% endif %}
+    </div>
 
-                {% if doc.paginator.num_pages > 1 %}
-                <nav class="d-flex justify-content-between align-items-center">
-                    {% if doc.has_previous %}<a href="?{{ params }}&page={{ doc.previous_page_number }}">Назад</a>{% else %}<span></span>{% endif %}
-                    <span>Страница {{ doc.number }} из {{ doc.paginator.num_pages }}</span>
-                    {% if doc.has_next %}<a href="?{{ params }}&page={{ doc.next_page_number }}">Дальше</a>{% else %}<span></span>{% endif %}
-                </nav>
-                {% endif %}
-            </div>
-           
-
-            <!-- Right bar -->
-            <div class="col-xl-4">
-
-            </div>
-
+    {% if about_title %}
+    <section class="about">
+        <div class="wrap">
+            <h2>{{ about_title }}</h2>
+            <p>{{ t.about_1 }}</p>
+            <p>{{ t.about_2 }}</p>
         </div>
-        
     </section>
-</main>
+    {% endif %}
 
+    {% if city %}
+    <section class="sec wrap">
+        <div class="head"><h2>{{ t.cities }}</h2></div>
+        <nav class="chips">{% for c in catalog %}<a href="{{ c.url }}">{{ c.name }}</a>{% endfor %}</nav>
+    </section>
+    {% endif %}
+</main>
 {% endblock content %}

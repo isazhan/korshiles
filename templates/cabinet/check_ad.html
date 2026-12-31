@@ -1,101 +1,80 @@
-{% extends '../base/base-index.html' %}
-
-{% block tittle %}
-<title>Модерация объявлений</title>
-{% endblock tittle %}
+{% extends 'base/base-index.html' %}
 
 {% block content %}
-
-<main id="main" class="main" style="margin-left: 0px;">
-    <section class="section">
-
-        <div class="pagetitle d-flex flex-wrap gap-3 justify-content-between align-items-center">
-            <h1>Модерация объявлений</h1>
-            <div class="d-flex gap-2">
-                {% if user.is_superuser %}
-                <a href="{% url 'admin:auth_user_changelist' %}" class="btn btn-outline-secondary btn-sm">Модераторы</a>
-                {% endif %}
-                <form method="post" action="{% url 'delete_outdated' %}" onsubmit="return confirm('Удалить все объявления старше {{ lifetime }} дней?')">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-outline-danger btn-sm">Удалить старше {{ lifetime }} дней</button>
-                </form>
-            </div>
+<main class="wrap">
+    <div class="mod-head">
+        <h1 class="big">Модерация объявлений</h1>
+        <div class="mod-actions">
+            {% if user.is_superuser %}
+            <a href="{% url 'admin:auth_user_changelist' %}" class="mini">Модераторы</a>
+            {% endif %}
+            <form method="post" action="{% url 'delete_outdated' %}" onsubmit="return confirm('Удалить все объявления старше {{ lifetime }} дней?')">
+                {% csrf_token %}
+                <button type="submit" class="mini bad">Удалить старше {{ lifetime }} дней</button>
+            </form>
         </div>
+    </div>
 
-        {% for message in messages %}
-        <div class="alert alert-info">{{ message }}</div>
+    {% for message in messages %}
+    <p class="message">{{ message }}</p>
+    {% endfor %}
+
+    <nav class="chips">
+        {% for key, name, count in tabs %}<a href="?tab={{ key }}"{% if key == tab %} class="on"{% endif %}>{{ name }} ({{ count }})</a>{% endfor %}
+    </nav>
+
+    <div class="mod-cards">
+        {% for x in page %}
+        <article class="mod-card">
+            <h2><a href="/ru{% url 'ad' x.ad %}" target="_blank">#{{ x.ad }}</a> {{ x.type.ru }}</h2>
+            <p>
+                г. {{ x.city.ru }}{% if x.district.ru %}, {{ x.district.ru }} район{% endif %}{% if x.address %}, {{ x.address }}{% endif %}
+                <br>+{{ x.contact }}
+                <br>{{ x.create_time|date:"d.m.Y H:i" }}, просмотров: {{ x.views }}
+            </p>
+
+            {% if tab == 'pending' and x.skip %}
+            <p class="flag">Автопроверка не пропустила, нужно решение</p>
+            {% endif %}
+            {% if x.rejected %}
+            <p class="reason">Причина: {{ x.reject_reason|default:"не указана" }}</p>
+            {% endif %}
+
+            {% if x.photos %}
+            <div class="mod-photos">
+                {% for photo in x.photos %}<a href="/{{ photo }}" target="_blank"><img src="/{{ photo }}" alt="Фото {{ forloop.counter }}" loading="lazy"></a>{% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="mod-text">{{ x.info|linebreaksbr }}</div>
+
+            <form method="post" action="{% url 'check_result' %}">
+                {% csrf_token %}
+                <input type="hidden" name="ad" value="{{ x.ad }}">
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                {% if tab != 'rejected' %}
+                <input type="text" name="reason" maxlength="300" placeholder="Причина отклонения, её увидит автор" aria-label="Причина отклонения">
+                {% endif %}
+                {% if tab != 'published' %}
+                <button type="submit" name="result" value="accept" class="mini ok">Опубликовать</button>
+                {% endif %}
+                {% if tab != 'rejected' %}
+                <button type="submit" name="result" value="reject" class="mini warn">Отклонить</button>
+                {% endif %}
+                <button type="submit" name="result" value="delete" class="mini bad" onclick="return confirm('Удалить объявление #{{ x.ad }} навсегда?')">Удалить</button>
+            </form>
+        </article>
+        {% empty %}
+        <p>Здесь пока нет объявлений.</p>
         {% endfor %}
+    </div>
 
-        <ul class="nav nav-tabs mb-3">
-            {% for key, title, count in tabs %}
-            <li class="nav-item">
-                <a class="nav-link {% if key == tab %}active{% endif %}" href="?tab={{ key }}">{{ title }} ({{ count }})</a>
-            </li>
-            {% endfor %}
-        </ul>
-
-        <div class="row">
-            {% for x in page %}
-            <div class="col-xl-4 col-md-6">
-                <div class="card">
-                    <div class="card-body pt-3">
-                        <h5>
-                            <a href="{% url 'ad' x.ad %}" target="_blank">#{{ x.ad }}</a>
-                            {{ x.type.ru }}
-                        </h5>
-                        <p class="mb-2">
-                            г. {{ x.city.ru }}{% if x.district.ru %}, {{ x.district.ru }} район{% endif %}{% if x.address %}, {{ x.address }}{% endif %}
-                            <br>+{{ x.contact }}
-                            <br>{{ x.create_time|date:"d.m.Y H:i" }}, просмотров: {{ x.views }}
-                        </p>
-
-                        {% if tab == 'pending' and x.skip %}
-                        <span class="badge bg-warning text-dark mb-2">Автопроверка не пропустила, нужно решение</span>
-                        {% endif %}
-                        {% if x.rejected %}
-                        <p class="text-danger mb-2">Причина: {{ x.reject_reason|default:"не указана" }}</p>
-                        {% endif %}
-
-                        <div class="d-flex flex-wrap gap-2 mb-2">
-                            {% for photo in x.photos %}
-                            <a href="/{{ photo }}" target="_blank"><img src="/{{ photo }}" alt="Фото {{ forloop.counter }}" loading="lazy" style="width: 90px; height: 90px; object-fit: cover;"></a>
-                            {% endfor %}
-                        </div>
-
-                        <div class="mb-3" style="max-height: 200px; overflow-y: auto; overflow-wrap: anywhere;">{{ x.info|linebreaksbr }}</div>
-
-                        <form method="post" action="{% url 'check_result' %}">
-                            {% csrf_token %}
-                            <input type="hidden" name="ad" value="{{ x.ad }}">
-                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                            {% if tab != 'rejected' %}
-                            <input type="text" name="reason" maxlength="300" class="form-control form-control-sm mb-2" placeholder="Причина отклонения, её увидит автор">
-                            {% endif %}
-                            {% if tab != 'published' %}
-                            <button type="submit" name="result" value="accept" class="btn btn-success btn-sm">Опубликовать</button>
-                            {% endif %}
-                            {% if tab != 'rejected' %}
-                            <button type="submit" name="result" value="reject" class="btn btn-warning btn-sm">Отклонить</button>
-                            {% endif %}
-                            <button type="submit" name="result" value="delete" class="btn btn-danger btn-sm" onclick="return confirm('Удалить объявление #{{ x.ad }} навсегда?')">Удалить</button>
-                        </form>
-                    </div>
-                </div>
-            </div>
-            {% empty %}
-            <p>Здесь пока нет объявлений.</p>
-            {% endfor %}
-        </div>
-
-        {% if page.paginator.num_pages > 1 %}
-                <nav class="d-flex justify-content-between align-items-center">
-                    {% if page.has_previous %}<a href="?tab={{ tab }}&page={{ page.previous_page_number }}">Назад</a>{% else %}<span></span>{% endif %}
-                    <span>Страница {{ page.number }} из {{ page.paginator.num_pages }}</span>
-                    {% if page.has_next %}<a href="?tab={{ tab }}&page={{ page.next_page_number }}">Дальше</a>{% else %}<span></span>{% endif %}
-                </nav>
-                {% endif %}
-
-    </section>
+    {% if page.paginator.num_pages > 1 %}
+    <nav class="pager">
+        {% if page.has_previous %}<a href="?tab={{ tab }}&page={{ page.previous_page_number }}">Назад</a>{% endif %}
+        <span>Страница {{ page.number }} из {{ page.paginator.num_pages }}</span>
+        {% if page.has_next %}<a href="?tab={{ tab }}&page={{ page.next_page_number }}">Дальше</a>{% endif %}
+    </nav>
+    {% endif %}
 </main>
-
 {% endblock content %}

@@ -1,74 +1,23 @@
-<div class="card">
-    <div class="card-body">
-        <h5 class="card-title">Поиск объявлений на подселение</h5>
-
-        <form class="row g-3" method="GET" action="{% url 'search' %}">
-
-            <div class="col-md-2">
-                <label for="inputState" class="form-label">Тип объявления</label>
-                <select id="inputState" class="form-select" name="type">
-                    <option value="ad_look" selected>Ищу на подселение</option>
-                    <option value="ad_go">Пойду на подселение</option>
-                </select>
-            </div>            
-
-            <div class="col-md-2">
-                <label for="city" class="form-label">Город</label>
-                <select id="city" onchange="loadSubcategories()" name="city" class="form-select">
-                    <option value=""></option>
-                </select>
-            </div>
-
-            <div class="col-md-2">
-                <label for="district" class="form-label">Район</label>
-                <select id="district" name="district" class="form-select">
-                    <option value=""></option>
-                </select>
-            </div>
-            <!--
-            <div class="col-md-2">
-                <label for="rental" class="form-label">Стоимость аренды</label>
-                <div class="form-floating">
-                    <input type="number" class="form-control" id="floatingName" placeholder="От" name="rental_min">
-                    <label for="rental_from">От</label>
-                </div>
-                <div class="form-floating">
-                    <input type="number" class="form-control" id="floatingName" placeholder="До" name="rental_max">
-                    <label for="rental_upto">До</label>
-                </div>
-            </div>
-
-            <div class="col-md-2">
-                <label for="utilities" class="form-label">Стоимость комунальных услуг</label>
-                <div class="form-floating">
-                    <input type="number" class="form-control" id="floatingName" placeholder="От" name="utilities_min">
-                    <label for="floatingName">От</label>
-                </div>
-                <div class="form-floating">
-                    <input type="number" class="form-control" id="floatingName" placeholder="До" name="utilities_max">
-                    <label for="floatingName">До</label>
-                </div>
-            </div>
-
-            <div class="col-md-2">
-                <label for="deposit" class="form-label">Депозит</label>
-                <div class="form-floating">
-                    <input type="number" class="form-control" id="floatingName" placeholder="От" name="deposit_min">
-                    <label for="floatingName">От</label>
-                </div>
-                <div class="form-floating">
-                    <input type="number" class="form-control" id="floatingName" placeholder="До" name="deposit_max">
-                    <label for="floatingName">До</label>
-                </div>
-            </div>
-            -->
-            <div class="text-center">
-                <button type="submit" class="btn btn-primary">Поиск</button>
-            </div>
-
-        </form>
-
+<form class="search" method="GET" action="{{ p }}/search">
+    <div class="seg">
+        <label><input type="radio" name="type" value="ad_look" checked><span>{{ t.ad_look }}</span></label>
+        <label><input type="radio" name="type" value="ad_go"><span>{{ t.ad_go }}</span></label>
     </div>
-</div>
-
-<script src="/static/js/search.js"></script>
+    <div class="row">
+        <label>{{ t.city }}
+            <select name="city" id="city">
+                <option value="">{{ t.all }}</option>
+                {% for c in catalog %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>{{ t.district }}
+            <select name="district" id="district">
+                <option value="">{{ t.all }}</option>
+                {% for c in catalog %}<optgroup label="{{ c.name }}" data-city="{{ c.id }}">
+                    {% for d in c.districts %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
+                </optgroup>{% endfor %}
+            </select>
+        </label>
+        <button type="submit" class="btn">{{ t.find }}</button>
+    </div>
+</form>

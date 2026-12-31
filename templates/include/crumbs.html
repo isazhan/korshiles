@@ -1,0 +1,4 @@
+<nav class="crumbs">
+    {% for name, url in crumbs %}{% if not forloop.first %}<span>/</span>{% endif %}{% if forloop.last and not link_last %}<span>{{ name }}</span>{% else %}<a href="{{ url }}">{{ name }}</a>{% endif %}
+    {% endfor %}
+</nav>

@@ -1,35 +1,22 @@
-<header id="header" class="header fixed-top d-flex align-items-center">
-
-    <div class="d-flex align-items-center justify-content-between">
-      <a href="/" class="logo d-flex align-items-center">
-        <img src="/static/img/logo 48x48.png" alt="logo">
-        <span class="d-lg-block">Көршілес</span>
-      </a>
-      
+{% if user.is_staff %}
+<div class="staff">
+    <div class="wrap">
+        <a href="{% url 'check_ad' %}">Модерация</a>
+        <form method="post" action="{% url 'admin:logout' %}">
+            {% csrf_token %}
+            <button type="submit">Выйти</button>
+        </form>
     </div>
-    
-
-    <nav class="header-nav ms-auto">
-      <ul class="d-flex align-items-center">
-
-        {% if user.is_staff %}
-        <li class="nav-item pe-3">
-            <a href="{% url 'check_ad' %}" class="btn btn-outline-primary rounded-pill">Модерация</a>
-        </li>
-        <li class="nav-item pe-3">
-            <form method="post" action="{% url 'admin:logout' %}">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-link p-0" title="Выйти"><i class="bi bi-box-arrow-right"></i></button>
-            </form>
-        </li>
-        {% endif %}
-
-        <li class="nav-item pe-3">
-            <button type="button" class="btn btn-primary rounded-pill" data-bs-toggle="modal" data-bs-target="#loginModal">Подать объявление</button>
-        </li>
-
-      </ul>
+</div>
+{% endif %}
+<header class="wrap top">
+    <a class="logo" href="{{ p }}/"><img src="/static/img/logo.svg" width="36" height="36" alt="">Көршілес</a>
+    {% if kk_path %}
+    <nav class="lang" aria-label="Тіл / Язык">
+        <a href="{{ kk_path }}" hreflang="kk" lang="kk"{% if lang == 'kk' %} class="on" aria-current="true"{% endif %}>ҚАЗ</a>
+        <a href="{{ ru_path }}" hreflang="ru" lang="ru"{% if lang == 'ru' %} class="on" aria-current="true"{% endif %}>РУС</a>
     </nav>
-
+    {% endif %}
+    <a class="btn" href="#app" data-open-app>{{ t.post_ad }}</a>
 </header>
-{% include '../include/login_modal.html' %}
+{% include 'include/login_modal.html' %}

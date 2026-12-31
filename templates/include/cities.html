@@ -1,0 +1,8 @@
+<div class="cities">
+    {% for c in catalog %}
+    <div>
+        <h3><a href="{{ c.url }}">{{ c.name }}</a></h3>
+        <ul>{% for d in c.districts %}<li><a href="{{ d.url }}">{{ d.name }}</a></li>{% endfor %}</ul>
+    </div>
+    {% endfor %}
+</div>

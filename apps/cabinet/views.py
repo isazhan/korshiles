@@ -29,6 +29,8 @@ def check_ad(request):
         'tab': tab,
         'tabs': [(key, title, col.count_documents(query)) for key, (title, query) in TABS.items()],
         'lifetime': ads.LIFETIME_DAYS,
+        'title': 'Модерация объявлений',
+        'noindex': True,
     })
 
 

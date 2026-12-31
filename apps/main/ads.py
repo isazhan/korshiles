@@ -13,6 +13,8 @@ MAX_PHOTOS = 5
 MAX_PHOTO_SIZE = 15 * 1024 * 1024
 MAX_PHOTO_SIDE = 1600
 LIFETIME_DAYS = 7
+# Страницу района показываем поисковикам, если в ней не меньше объявлений
+MIN_ADS_FOR_INDEX = 3
 
 # Служебные поля, которые нельзя отдавать посторонним
 PRIVATE_FIELDS = ('author', 'verified', 'skip', 'rejected', 'reject_reason')

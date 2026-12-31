@@ -1,36 +1,31 @@
-{% extends '../base/base-index.html' %}
+{% extends 'base/base-index.html' %}
 
 {% block content %}
-
-<main id="main" class="main" style="margin-left: 0px;">
-    <section class="section">
-
-        {% include '../include/search.html' %}
-
-        <div class="pagetitle">
-            <h1>Ищу на подселение</h1>
-        </div>
-
-        <div class="row">
-            {% for x in ad_look %}
-                <div class="col-xxl-2 col-xl-3 col-md-4 col-sm-6">
-                {% include '../include/ad_card_ver.html' %}
-                </div>
-            {% endfor %}
-        </div>
-
-        <div class="pagetitle">
-            <h1>Пойду на подселение</h1>
-        </div>
-
-        <div class="row">
-            {% for x in ad_go %}
-                <div class="col-xxl-2 col-xl-3 col-md-4 col-sm-6">
-                {% include '../include/ad_card_ver.html' %}
-                </div>
-            {% endfor %}
+<main>
+    <section class="hero">
+        <svg class="house" viewBox="0 0 500 440" aria-hidden="true"><path d="M110 60h34v120l-34 30z" fill="#fff"/><path d="M250 20 0 262h64v178h372V262h64z" fill="#fff"/><path d="M250 20 500 262h-64v178H330V100z" fill="#dff0f8"/><rect x="128" y="214" width="108" height="100" rx="6" fill="#ffc633"/><rect x="264" y="214" width="108" height="100" rx="6" fill="#0a5f8a"/><rect x="128" y="336" width="108" height="104" rx="6" fill="#0a5f8a"/><rect x="264" y="336" width="108" height="104" rx="6" fill="#ffc633"/><path d="M152 314c0-34 12-48 30-48s30 14 30 48z" fill="#10242f"/><circle cx="182" cy="248" r="17" fill="#10242f"/><path d="M286 440c0-40 14-52 32-52s32 12 32 52z" fill="#c4502c"/><circle cx="318" cy="370" r="18" fill="#10242f"/></svg>
+        <div class="wrap">
+            <h1>{{ t.home_title }}</h1>
+            <p class="lead">{{ t.home_lead }}</p>
+            {% include 'include/search.html' %}
         </div>
     </section>
-</main>
 
+    {% for s in sections %}
+    {% if s.cards %}
+    <section class="sec wrap">
+        <div class="head">
+            <h2>{{ s.title }}</h2>
+            <a href="{{ p }}/search?type={{ s.id }}">{{ t.see_all }}</a>
+        </div>
+        <div class="cards">{% for x in s.cards %}{% include 'include/ad_card_ver.html' %}{% endfor %}</div>
+    </section>
+    {% endif %}
+    {% endfor %}
+
+    <section class="sec wrap">
+        <div class="head"><h2>{{ t.cities }}</h2></div>
+        {% include 'include/cities.html' %}
+    </section>
+</main>
 {% endblock content %}
