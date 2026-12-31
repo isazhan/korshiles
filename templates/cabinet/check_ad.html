@@ -31,6 +31,7 @@
                 г. {{ x.city.ru }}{% if x.district.ru %}, {{ x.district.ru }} район{% endif %}{% if x.address %}, {{ x.address }}{% endif %}
                 <br>+{{ x.contact }}
                 <br>{{ x.create_time|date:"d.m.Y H:i" }}, просмотров: {{ x.views }}
+                {% if tab == 'pending' and not x.skip %}<br>Бот ещё не проверял{% endif %}
             </p>
 
             {% if tab == 'pending' and x.skip %}

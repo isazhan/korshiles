@@ -1,9 +1,15 @@
+from django.conf import settings
 from django.core.management.base import BaseCommand
+import base64
 import json
 import logging
+import math
 import time
+from io import BytesIO
+from urllib.request import urlopen
 
 from groq import Groq, RateLimitError
+from PIL import Image
 
 from db import get_db_handle as db
 
@@ -15,6 +21,7 @@ client = Groq(api_key=GROQ_API_KEY)
 
 RATE_LIMIT_SLEEP = 300   # пауза при 429, сек (5 минут)
 MAX_RETRIES = 5          # сколько раз повторять запрос после 429
+COLLAGE_SIDE = 1920      # ширина коллажа, px
 
 
 def create_with_retry(**kwargs):
@@ -30,6 +37,33 @@ def create_with_retry(**kwargs):
     raise RuntimeError('Groq: лимит запросов не сбросился')
 
 
+def read_photo(path):
+    """Фото с диска, а если бот запущен не на сервере сайта, то по ссылке."""
+    file = settings.BASE_DIR / path
+    if file.exists():
+        return file.read_bytes()
+    with urlopen('https://korshiles.kz/' + path, timeout=30) as response:
+        return response.read()
+
+
+def make_collage(paths):
+    """Склеивает фото в одну картинку: Groq считает токены за каждую картинку, а не за её размер."""
+    cols = math.ceil(math.sqrt(len(paths)))
+    rows = math.ceil(len(paths) / cols)
+    cell = COLLAGE_SIDE // cols
+    collage = Image.new('RGB', (cols * cell, rows * cell), 'white')
+    for i, path in enumerate(paths):
+        with Image.open(BytesIO(read_photo(path))) as source:
+            img = source.convert('RGB')
+        img.thumbnail((cell - 10, cell - 10))
+        x = i % cols * cell + (cell - img.width) // 2
+        y = i // cols * cell + (cell - img.height) // 2
+        collage.paste(img, (x, y))
+    buffer = BytesIO()
+    collage.save(buffer, format='JPEG', quality=85)
+    return 'data:image/jpeg;base64,' + base64.b64encode(buffer.getvalue()).decode()
+
+
 def check_ad_ai(
     image_urls: list[str],
     prompt: str,
@@ -37,42 +71,32 @@ def check_ad_ai(
     model: str = "qwen/qwen3.8-27b",
 ) -> str:
 
-    batches = [image_urls[i:i + 3] for i in range(0, len(image_urls), 3)] or [[]]
+    content: list[dict] = [{"type": "text", "text": prompt}]
+    if image_urls:
+        content.append({"type": "image_url", "image_url": {"url": make_collage(image_urls)}})
 
-    for i, batch in enumerate(batches):
-        content: list[dict] = [{"type": "text", "text": prompt}]
+    response = create_with_retry(
+        model=model,
+        temperature=0,
+        max_tokens=8,
+        messages=[
+            {
+                "role": "system",
+                "content": (
+                    "Ты модератор объявлений на подселение. Тебе передаем текст объявления и фотографии если есть, все в одной картинке. "
+                    "Твоя задача - определить, нет ли в объявлении нарушений правил публикации. "
+                    "Отвечай строго одним из двух вариантов: yes или skip. "
+                    "Если есть нарушения, ответь skip. Если нарушений нет, ответь yes. "
+                    "Если сомневаешься, выбирай skip. "
+                    "Никаких пояснений, знаков препинания и лишних слов."
+                ),
+            },
+            {"role": "user", "content": content},
+        ],
+    )
 
-        for url in batch:
-            content.append({"type": "image_url", "image_url": {"url": 'https://korshiles.kz/' + url}})
-
-        response = create_with_retry(
-            model=model,
-            temperature=0,
-            max_tokens=8,
-            messages=[
-                {
-                    "role": "system",
-                    "content": (
-                        "Ты модератор объявлений на подселение. Тебе передаем текст объявления и несколько фотографий если есть. "
-                        "Твоя задача - определить, нет ли в объявлении нарушений правил публикации. "
-                        "Отвечай строго одним из двух вариантов: yes или skip. "
-                        "Если есть нарушения, ответь skip. Если нарушений нет, ответь yes. "
-                        "Если сомневаешься, выбирай skip. "
-                        "Никаких пояснений, знаков препинания и лишних слов."
-                    ),
-                },
-                {"role": "user", "content": content},
-            ],
-        )
-
-        raw = (response.choices[0].message.content or "").strip().lower()
-        if raw != "yes":
-            return "skip"
-
-        if i < len(batches) - 1:
-            time.sleep(120)
-
-    return "yes"
+    raw = (response.choices[0].message.content or "").strip().lower()
+    return "yes" if raw == "yes" else "skip"
 
 
 class Command(BaseCommand):

@@ -12,6 +12,9 @@ from db import get_db_handle as db
 PENDING = {'publish': False, 'rejected': {'$ne': True}}
 TABS = {
     'pending': ('На проверке', PENDING),
+    # Бот ставит skip, если не пропустил объявление, и берёт только те, где skip нет
+    'skipped': ('Бот не пропустил', {**PENDING, 'skip': {'$exists': True}}),
+    'unchecked': ('Бот ещё не проверял', {**PENDING, 'skip': {'$exists': False}}),
     'published': ('Опубликованные', {'publish': True}),
     'rejected': ('Отклонённые', {'publish': False, 'rejected': True}),
 }
